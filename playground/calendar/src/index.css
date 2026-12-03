@@ -45,6 +45,7 @@ a:hover {
 /* ── 페이지 틀: 가운데 440px 한 줄 ─────────────────────────────── */
 .page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   justify-content: center;
   background: color-mix(in srgb, var(--color-bg) 72%, #000);
@@ -56,6 +57,7 @@ a:hover {
   width: 100%;
   max-width: 440px;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 320px);
@@ -67,7 +69,7 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* 홈 화면 앱(iOS black-translucent)에서는 상태 표시줄 밑까지 그려지므로 그만큼 내린다 */
+  /* 상태 표시줄·노치가 페이지를 덮는 환경이면 그만큼 내린다 (덮지 않으면 0) */
   padding: calc(var(--space-6) + env(safe-area-inset-top)) var(--space-6) var(--space-3);
 }
 .cal-head__title {
@@ -593,8 +595,9 @@ a:hover {
 .sheet {
   width: 100%;
   max-width: 440px;
+  /* 위 여백은 상태 표시줄·다이내믹 아일랜드보다 넓게: 시트 맨 위 닫기 버튼이 그 밑에 깔리지 않게 */
   max-height: calc(100vh - 40px);
-  max-height: calc(100dvh - 40px);
+  max-height: calc(100dvh - max(40px, env(safe-area-inset-top) + 16px));
   margin: auto auto 0;
   padding: 0;
   border: 0;

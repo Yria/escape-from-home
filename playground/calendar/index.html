@@ -12,7 +12,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="방탈출" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- black-translucent 는 쓰지 않는다: iOS 26.1+ 에서 상태 표시줄이 페이지 위를 덮어(스크림·블러) 위쪽 버튼을 가린다.
+         빼면 상태 표시줄이 페이지 위 따로 자리를 잡고 페이지 배경색을 따른다 (WebKit bug 317153 답변) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
