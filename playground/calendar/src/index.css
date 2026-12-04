@@ -46,6 +46,10 @@ a:hover {
 .page {
   min-height: 100vh;
   min-height: 100dvh;
+  /* iPhone Duo 처럼 상태 표시줄이 옆 세로 막대로 가는 기기: 좌우 inset 이 따로(비대칭) 생긴다.
+     양쪽을 각각 비워 머리의 오른쪽 버튼이 배터리·신호 막대 밑에 깔리지 않게 한다 (보통 아이폰은 0) */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   display: flex;
   justify-content: center;
   background: color-mix(in srgb, var(--color-bg) 72%, #000);
@@ -593,7 +597,11 @@ a:hover {
 
 /* ── 상세 시트: 아래에서 올라오는 <dialog> ─────────────────────── */
 .sheet {
-  width: 100%;
+  /* 좌우 safe-area 사이에서 가운데 맞춘다: 옆 상태 표시줄(iPhone Duo)이 닫기 버튼을 덮지 않게.
+     left·right 를 주고 width 를 auto 로 두면 그 사이를 채우고, max-width 를 넘으면 margin auto 로 가운데 온다 */
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  width: auto;
   max-width: 440px;
   /* 위 여백은 상태 표시줄·다이내믹 아일랜드보다 넓게: 시트 맨 위 닫기 버튼이 그 밑에 깔리지 않게 */
   max-height: calc(100vh - 40px);

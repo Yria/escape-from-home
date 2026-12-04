@@ -1553,6 +1553,91 @@ manifest의 변화는 화면 목록뿐입니다. 10개가 빠지고 `FCUpcomingI
 
 **Prompt**: 아이폰 듀오에서 배터리 스테이터스바가 버튼 가리는데 해결법 웹에서 찾아 적용하고 배포해 확인은 내가 직접할게
 
+**Answer**: 고쳐서 배포까지 마쳤습니다. 커밋 `4f54839`를 main에 푸시했고, Vercel 프로덕션 배포가 성공 상태로 끝난 것까지 확인했습니다. 실제 기기에서는 아직 확인하지 못했습니다.
+
+**원인**
+- iOS 26.1부터 상태바 스타일을 `black-translucent`로 두면 상태바가 투명하게 보이지 않습니다. 대신 페이지 위에 어두운 그라데이션과 블러를 덮어 상단 버튼을 가립니다. WebKit 버그로 등록되어 있고, Apple은 그 버그에서 이 메타 태그를 빼라고 답했습니다.
+- 벙 상세 시트는 화면 위에서 40px만 띄워져 있었습니다. 다이내믹 아일랜드가 있는 아이폰은 상태바 높이가 약 62px이라, 시트 맨 위의 닫기 버튼이 상태바 밑에 깔렸습니다.
+
+**바꾼 것**
+- `index.html`: `apple-mobile-web-app-status-bar-style="black-translucent"` 메타를 뺐습니다. 이제 상태바가 페이지와 겹치지 않고 따로 자리를 차지하며, 색은 페이지 배경색을 따릅니다.
+- `src/index.css`:
+  - 시트 위 여백을 상태바 높이보다 넓게 잡도록 바꿨습니다. 공식은 `max(40px, env(safe-area-inset-top) + 16px)`입니다.
+  - 메타를 빼면 `100vh`에 상태바 높이까지 들어가 화면이 살짝 스크롤되는 알려진 버그가 있습니다. 그래서 `.page`와 `.cal`의 최소 높이에 `100dvh`를 같이 넣었습니다.
+
+**확인할 때 주의**
+- iOS는 이 메타 태그를 홈 화면에 추가하는 순간에만 읽습니다. 지금 아이콘을 지우고 Safari에서 **홈 화면에 다시 추가**해야 바뀐 게 보입니다.
+- "아이폰 듀오"가 어떤 모델인지는 확실하지 않아서, 다이내믹 아일랜드가 있는 아이폰을 기준으로 맞췄습니다. 다시 설치했는데도 어느 화면의 어떤 버튼이 가려지는지 알려주시면 이어서 보겠습니다.
+
+Sources:
+- [rexdotsh/ios-pwa-top-blur](https://github.com/rexdotsh/ios-pwa-top-blur)
+- [autobrr/qui #2520: iOS 26.1+ black-translucent gradient](https://github.com/autobrr/qui/issues/2520)
+- [WebKit bug 301994](https://bugs.webkit.org/show_bug.cgi?id=301994)
+- [lolimmlost/aidj #304: close button under status bar](https://github.com/lolimmlost/aidj/issues/304)
+- [ProFixIQ #1798](https://github.com/EdwardLakin/ProFixIQ/pull/1798)
+
+---
+
+## #64
+
+**Prompt**: 
+
+<pasted_content id="03ec">
+
+# 인수인계: iPhone Duo 옆 상태바 대응 (cocktime-scheduler)
+
+## 배경
+- iPhone Duo는 2026-10 출시된 Apple의 첫 폴더블 iPhone이다(바깥 5.4", 안쪽 7.6", iOS 27).
+- 바깥 화면과 안쪽 가로 모드에서는 상태바(배터리·신호)가 위가 아니라 카메라 쪽 옆면의 세로 막대로 간다.
+  - 이때 env(safe-area-inset-top)은 0이 될 수 있다.
+  - 대신 safe-area-inset-left 또는 right가 약 84pt 생긴다. 좌우 값은 서로 다를 수 있다.
+- 안쪽 화면 세로 모드에서는 상태바가 위에 있다(top 약 82pt).
+- Duo 전용 CSS나 API는 없고, env(safe-area-inset-*) 네 값이 전부다.
+- 사용자 증상: 웹앱(홈 화면 PWA, viewport-fit=cover, black-translucent) 오른쪽 위 버튼이 배터리·신호 표시와 겹쳐 누르기 힘들다.
+
+## 원인
+- 헤더와 화면들이 padding-top: env(safe-area-inset-top)만 적용하고 좌우 inset은 무시했다.
+- 상태바가 옆 막대로 가면 top 값은 0이고 좌우 inset은 반영되지 않으므로, 오른쪽 끝 버튼이 상태바 아래에 놓였다.
+
+## 수정 (커밋 72c1f10, main 푸시, GitHub Pages 배포 성공)
+원칙: 기존 고정 여백을 `max(기존값, env(safe-area-inset-left/right))`로 바꾼다. 일반 iPhone은 좌우 inset이 0이라 화면 변화가 없다.
+- src/components/common/AppHeader.tsx: 헤더 내부 래퍼의 좌우 padding 1.25rem → max(1.25rem, inset-left/right)
+- src/components/common/AppScreen.tsx: 본문 컨테이너 좌우 padding 동일 방식
+- src/components/Home.tsx: 비로그인(로그인) 화면 좌우 padding max(1.5rem, inset)
+- src/components/board/BoardToolbar.tsx: 툴바 padding을 "env(top) max(8px, right) 0 max(8px, left)"로 변경
+- src/components/board/SessionBoardChrome.tsx: 줌 컨트롤·정렬 FAB(right:16), 검색·새 팀 FAB(left:16)를 max(16px, inset)으로 변경
+- src/components/board/RestBar.tsx: 좌우 padding을 max(12px, inset)으로 변경
+- src/components/common/InstallPromptToast.tsx: left/right 12 → max(12px, inset)
+- src/components/common/ModalSheet.tsx: 시트 컨테이너에 좌우 padding max(24px 또는 16px, inset) 추가(center는 24, bottom은 16. 기존 px-6/px-4 클래스 값과 같음)
+- SessionBoard.tsx의 stage 컨테이너는 원래 좌우 inset을 쓰고 있어서 건드리지 않았다.
+
+## 검증 상태
+- pnpm build 통과, 수정한 파일 eslint 통과(저장소 전체 lint 에러는 기존부터 있던 것).
+- Duo 실기기 확인은 아직 하지 않았다. 사용자가 직접 확인하기로 했다.
+  - 확인 대상: 바깥 화면, 안쪽 세로, 안쪽 가로
+  - PWA 캐시 때문에 앱을 완전히 종료한 뒤 다시 열어야 새 버전이 뜬다.
+
+## 남은 일 / 주의
+- 사용자가 겹치는 화면을 추가로 알려 주면 같은 max() 패턴으로 그 위치를 고친다.
+  - 아직 손대지 않은 후보:
+    - position fixed/absolute에 left/right 고정 px를 쓰는 곳: DetachZoneOverlay(left/right 4), Toaster, KakaoLocationSearch, SessionSetup의 fixed 요소
+    - accounting 화면 등 AppHeader나 AppScreen을 쓰지 않는 화면
+- 겹치는 위치를 정확히 알아야 하면 그 기기에서 네 inset 값을 화면에 찍어 보는 진단용 HTML을 띄워 확인한다.
+- 워킹트리에 사용자가 스테이징해 둔 docs/member-guide 이미지와 .agent-history/main.md가 있다. 이번 작업과 무관하니 커밋에 섞지 않는다(커밋할 때 `git commit -- <파일들>`로 경로를 지정).
+- 배포 = main에 push(GitHub Pages Actions, 약 1분 30초). DB 변경은 없다.
+- 참고 자료: Apple Tech Talk "Prepare your app for iPhone Duo"(developer.apple.com/videos/play/tech-talks/111461/), capgo.app/blog/capacitor-iphone-duo-safe-area-guide/
+</pasted_content id="03ec">
+
+이거보고 아이폰 듀오에 맞는 작업인지 체크해
+
+**Answer**: _(응답 대기 중…)_
+
+---
+
+## #65
+
+**Prompt**: go on
+
 **Answer**: _(응답 대기 중…)_
 
 ---
