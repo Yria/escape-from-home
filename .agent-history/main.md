@@ -1638,6 +1638,48 @@ Sources:
 
 **Prompt**: go on
 
+**Answer**: 아니요, 지난번 수정은 iPhone Duo에 맞지 않았습니다. 위쪽 상태바만 처리했기 때문입니다. 인수인계 문서 내용을 웹에서 다시 확인했고, 그 기준으로 좌우 처리를 추가해 배포했습니다(`e46d703`, Vercel 성공).
+
+**지난 수정이 빠뜨린 부분**
+- Duo는 바깥 화면과 안쪽 가로 모드에서 배터리·신호가 옆면 세로 막대로 갑니다.
+- 이때 위쪽 여백 값(`safe-area-inset-top`)은 0이 되고, 대신 좌우 값이 생깁니다. 오른쪽만 84px 같은 식으로 양쪽이 서로 다릅니다.
+- 지난 수정은 위쪽 여백(`env(safe-area-inset-top)`)만 다뤘습니다. 그래서 헤더 오른쪽 버튼과 상세 시트의 닫기 버튼이 옆 막대 밑에 그대로 깔릴 수 있었습니다.
+- 지난 수정 자체는 유지합니다. 안쪽 화면 세로 모드나 일반 아이폰처럼 상태바가 위에 있을 때 필요합니다.
+
+**이번 수정 (`src/index.css`)**
+- **페이지 전체**: `.page`에 왼쪽·오른쪽 여백을 따로 줬습니다. 같은 값을 양쪽에 쓰면 한쪽이 과하게 비는 문제가 있어 피했습니다. 일반 아이폰은 이 값이 0이라 달라지는 게 없습니다.
+- **상세 시트**: 화면 안전 영역의 좌우 경계 사이에서 가운데 오도록 바꿨습니다(최대 폭 440px 유지).
+
+**로컬 측정 결과** (Duo 화면 크기에, 기기 값 대신 오른쪽 84px를 강제로 넣어 측정)
+
+| 상황 | 결과 |
+|---|---|
+| 바깥 화면 466px, 여백 없음 | 시트 13~453px로 수정 전과 같은 위치 |
+| 바깥 화면 466px, 오른쪽 84px | 닫기 버튼 오른쪽 끝 365px, 새로고침 버튼 288px. 둘 다 막대가 시작하는 382px보다 안쪽 |
+| 펼친 화면 890px, 오른쪽 84px | 시트가 안전 영역 가운데에 위치 |
+
+**인수인계 문서와 다른 점**
+- 그 프로젝트는 상태바 설정을 `black-translucent`로 유지했습니다. 이 프로젝트는 지난번에 iOS 26.1+ 상태바 블러 문제 때문에 이 설정을 뺐습니다.
+- 이 설정이 없을 때 Duo의 옆 막대가 화면을 덮는지, 자리를 따로 비켜 주는지는 근거 자료를 찾지 못했습니다. 다만 덮으면 좌우 여백 값이 생겨 이번 수정이 비켜 주고, 비켜 주면 값이 0이라 영향이 없어서 어느 쪽이든 버튼이 가려지지는 않을 것으로 봅니다.
+
+**직접 확인하실 것**
+- 지난번에 아이콘을 지우고 홈 화면에 다시 추가하셨다면, 앱을 완전히 종료한 뒤 다시 열면 됩니다. 아직이라면 이번에 다시 추가해 주세요.
+- 바깥 화면, 안쪽 세로, 안쪽 가로 세 가지에서 헤더 오른쪽 버튼과 벙 상세의 닫기 버튼을 봐 주세요.
+- 실제 기기에서는 아직 확인하지 못했습니다. 브라우저에서는 이 여백 값을 흉내 낼 수 없어서 값을 직접 넣어 측정했습니다.
+
+Sources:
+- [Supporting iPhone Duo in Capacitor apps (capgo)](https://capgo.app/blog/capacitor-iphone-duo-safe-area-guide/)
+- [lolly #1052: keep controls clear of the side column](https://github.com/lolly-tools/lolly/pull/1052)
+- [iPhone Duo safe area insets are asymmetric](https://iphoneduosupport.com/checklist/asymmetric-safe-area-insets/)
+- [getsteps-app #16: asymmetric Duo safe areas](https://github.com/dqhieu/getsteps-app/pull/16)
+- [duoresponsive.com](https://duoresponsive.com/)
+
+---
+
+## #66
+
+**Prompt**: 다끝나면 커밋후배포
+
 **Answer**: _(응답 대기 중…)_
 
 ---
