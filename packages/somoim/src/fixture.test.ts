@@ -4,6 +4,8 @@ import { snapshotFromArticles, toScheduleEvent } from './snapshot.ts'
 import type { SomoimArticle } from './types.ts'
 
 const articles = articlesJson as SomoimArticle[]
+/** fixture 를 받은 날. 모임 날짜가 지나면 마감이 되므로 '오늘'을 고정한다 */
+const NOW = new Date('2026-09-29T12:00:00+09:00')
 const byTitle = (prefix: string) => {
   const a = articles.find((x) => x.at.startsWith(prefix))
   if (!a) throw new Error(`fixture 에 없음: ${prefix}`)
@@ -40,7 +42,7 @@ describe('fixture 전체 불변식', () => {
   })
 
   it('날짜 미확인 글도 언제쯤·인원·댓글을 읽어 둔다', () => {
-    const snap = snapshotFromArticles(articles, { now: new Date('2026-09-29T12:00:00+09:00') })
+    const snap = snapshotFromArticles(articles, { now: NOW })
     const by = (t: string) => snap.undated.find((u) => u.rawTitle.includes(t))!
     expect(by('싸패방')).toMatchObject({
       participants: { current: 3, max: 3 },
@@ -59,7 +61,7 @@ describe('fixture 전체 불변식', () => {
   })
 
   it('공포 벙: 공테·쫄·탱이 적힌 실제 글을 공포로 본다', () => {
-    const snap = snapshotFromArticles(articles, { now: new Date('2026-09-29T12:00:00+09:00') })
+    const snap = snapshotFromArticles(articles, { now: NOW })
     const horror = new Set([...snap.events, ...snap.undated].filter((e) => e.horror).map((e) => e.rawTitle))
     expect(horror).toContain('[마감] 7/6 (월) 19:05 AYAKO (공테)')
     expect(horror).toContain('(마감)7/23(목) 홍대 플레이33 피안화')
@@ -68,7 +70,7 @@ describe('fixture 전체 불변식', () => {
   })
 
   it('스냅샷: 공지 제외, 날짜 있는 글은 events, 나머지는 undated', () => {
-    const snap = snapshotFromArticles(articles, { now: new Date('2026-09-29T12:00:00+09:00') })
+    const snap = snapshotFromArticles(articles, { now: NOW })
     expect(snap.groupName).toBe('방구석을 탈출하는 사람들')
     expect(snap.generatedAt).toBe('2026-09-29T12:00:00+09:00')
     expect(snap.groupImageUrl).toBe('https://d228e474i2d5yf.cloudfront.net/c5d27e88-7d3c-11eb-8444-0a13280ca5bf1.png')
@@ -158,7 +160,7 @@ const EXPECTED: [string, Expect][] = [
 
 describe('fixture 개별 기대값', () => {
   it.each(EXPECTED)('%s', (prefix, exp) => {
-    const ev = toScheduleEvent(byTitle(prefix))
+    const ev = toScheduleEvent(byTitle(prefix), NOW)
     expect(ev).not.toBeNull()
     if (!ev) return
     expect(ev.date).toBe(exp.date)

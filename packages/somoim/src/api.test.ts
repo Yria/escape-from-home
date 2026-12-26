@@ -7,10 +7,11 @@ import type { SomoimArticle } from './types.ts'
 const NOW = new Date('2026-09-29T12:00:00+09:00')
 const DAY = 86_400
 
+/** 지금 API 가 주는 필드만 담는다 (w_t 는 2026-12 부터 오지 않는다) */
 function article(i: number, ot: number, extra: Partial<SomoimArticle> = {}): SomoimArticle {
   return {
     id: `a${i}`, gid: 'g', wid: `w${i}`, wn: `작성자${i}`, at: `제목 ${i}`, c: `제목 ${i}\n\n본문`,
-    w_t: ot, ot, rn: 0, lc: 0, ic: 0, cat: 'I', ...extra,
+    ot, rn: 0, lc: 0, ic: 0, cat: 'I', ...extra,
   }
 }
 
@@ -141,6 +142,24 @@ describe('buildSnapshot', () => {
     expect([...snap.events, ...snap.undated].map((e) => e.groupId)).toEqual(['g', 'g', 'g'])
     expect(snap.events[1]).toMatchObject({ title: '10/3(토) 강남 벙', participants: { current: 3, max: 3 }, preview: '19:30\n3/3 가, 나, 다' })
     expect(snap.undated.map((u) => u.id)).toEqual(['a5'])
+  })
+
+  it('w_t 없이 ot 만 와도 게시 시각을 알고 연도 없는 날짜를 읽는다', async () => {
+    const ot = dateToSomoimTime(new Date('2026-12-26T21:13:10+09:00'))
+    const { impl } = mockServer([
+      article(1, ot, { at: '12/28 (월) 14:50 링', c: '12/28 (월) 14:50 링\n\n제로월드 강남' }),
+      article(2, ot - 10, { at: '[1/21] 신촌 44교시', c: '[1/21] 신촌 44교시\n\n일자: 1/21(목) 18:00' }), // 해를 넘긴다
+      article(3, ot - 20, { at: '오늘 저녁 7시 해결', c: '오늘 저녁 7시 해결\n\n홍대' }),
+      article(4, ot - 30, { at: '잡담', c: '잡담\n\n날짜 미정' }),
+    ])
+    const snap = await buildSnapshot({ groupId: 'g', fetchImpl: impl, now: new Date('2026-12-27T05:20:00+09:00') })
+    expect(snap.events.map((e) => [e.id, e.date, e.startTime])).toEqual([
+      ['a3', '2026-12-26', '19:00'],
+      ['a1', '2026-12-28', '14:50'],
+      ['a2', '2027-01-21', '18:00'],
+    ])
+    expect(snap.events[1].postedAt).toBe('2026-12-26T21:13:10+09:00')
+    expect(snap.undated.map((u) => [u.id, u.postedAt])).toEqual([['a4', '2026-12-26T21:12:40+09:00']])
   })
 
   it('기본으로 오늘(KST) 기준 14일 전보다 과거 일정·글은 뺀다', async () => {

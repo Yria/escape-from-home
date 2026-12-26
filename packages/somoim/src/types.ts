@@ -11,7 +11,8 @@ export interface SomoimArticle {
   wn: string
   at: string
   c: string
-  w_t: number
+  /** 2026-12 부터 응답에 없다. 게시 시각은 ot 를 쓴다 (articlePostedAt) */
+  w_t?: number
   ot: number
   m_t?: number
   rn: number

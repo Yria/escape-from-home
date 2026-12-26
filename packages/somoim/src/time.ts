@@ -1,7 +1,5 @@
 /** 소모임 타임스탬프는 unix 초에서 1e9 를 뺀 값이다 */
 export const SOMOIM_EPOCH_OFFSET = 1_000_000_000
-/** 고정 공지의 w_t 는 이 값(가짜)으로 내려온다 */
-export const PINNED_WRITE_TIME = 2_000_000_000
 
 const KST_OFFSET_MS = 9 * 3600 * 1000
 const DAY_MS = 86_400_000
@@ -69,7 +67,10 @@ export function addDays(p: { year: number; month: number; day: number }, n: numb
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }
 }
 
-/** 게시 시각: 고정 공지는 w_t 가 가짜라 ot 를 쓴다 */
-export function articlePostedAt(a: { w_t: number; ot: number }): Date {
-  return somoimTimeToDate(a.w_t >= PINNED_WRITE_TIME ? a.ot : a.w_t)
+/**
+ * 게시 시각. 게시판 API 가 2026-12 부터 w_t(작성 시각)를 보내지 않아 ot 를 쓴다.
+ * w_t 가 오던 때에도 일반 글은 둘이 같았고, 고정 공지의 w_t 는 가짜(2e9)였다.
+ */
+export function articlePostedAt(a: { ot: number }): Date {
+  return somoimTimeToDate(a.ot)
 }
